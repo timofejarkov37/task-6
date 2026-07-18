@@ -125,3 +125,28 @@ size_t *ht_search(const HashTable *ht, const char *key) {
     }
     return NULL;
 }
+
+
+/* Удаление узла по ключу; возвращает 0 при успехе, -1 если ключ не найден */
+int ht_remove(HashTable *ht, const char *key) {
+    if (!ht || !key || ht->capacity == 0) return -1;
+    size_t hash = hash_function(key) % ht->capacity;
+    HashNode *current = ht->buckets[hash];
+    HashNode *prev = NULL;
+    while (current) {
+        if (strcmp(current->key, key) == 0) {
+            if (prev) {
+                prev->next = current->next;
+            } else {
+                ht->buckets[hash] = current->next;
+            }
+            free(current->key);
+            free(current);
+            ht->size--;
+            return 0;
+        }
+        prev = current;
+        current = current->next;
+    }
+    return -1;
+}
