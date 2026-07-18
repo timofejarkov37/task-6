@@ -126,7 +126,6 @@ size_t *ht_search(const HashTable *ht, const char *key) {
     return NULL;
 }
 
-
 /* Удаление узла по ключу; возвращает 0 при успехе, -1 если ключ не найден */
 int ht_remove(HashTable *ht, const char *key) {
     if (!ht || !key || ht->capacity == 0) return -1;
@@ -189,4 +188,16 @@ int ht_parse_file(HashTable *ht, const char *filename) {
 
     fclose(file);
     return result;
+}
+
+/* Вывод статистики хеш-таблицы в стандартный поток вывода */
+void ht_print_stats(const HashTable *ht) {
+    if (!ht) return;
+    printf("Hash Table Stats:\n");
+    printf("  Capacity: %zu\n", ht->capacity);
+    printf("  Size (unique words): %zu\n", ht->size);
+    if (ht->capacity > 0)
+        printf("  Load Factor: %.2f\n", (double)ht->size / ht->capacity);
+    else
+        printf("  Load Factor: N/A\n");
 }
