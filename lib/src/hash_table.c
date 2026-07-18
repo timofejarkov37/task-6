@@ -150,3 +150,43 @@ int ht_remove(HashTable *ht, const char *key) {
     }
     return -1;
 }
+
+/* Разбор текстового файла по словам (посимвольное чтение через fgetc) */
+int ht_parse_file(HashTable *ht, const char *filename) {
+    if (!ht || !filename) return -1;
+
+    FILE *file = fopen(filename, "r");
+    if (!file) return -1;
+
+    char word[MAX_WORD_LEN + 1]; 
+    size_t word_len = 0;
+    int c;
+    int result = 0;
+
+    while ((c = fgetc(file)) != EOF) {
+        if (isalpha((unsigned char)c)) {
+            if (word_len < MAX_WORD_LEN) {
+                word[word_len++] = (char)tolower((unsigned char)c);
+            } else {
+                word_len = MAX_WORD_LEN + 1;
+            }
+        } else {
+            if (word_len > 0 && word_len <= MAX_WORD_LEN) {
+                word[word_len] = '\0';
+                if (ht_add(ht, word) != 0) {
+                    result = -1;
+                    break;
+                }
+            }
+            word_len = 0;
+        }
+    }
+    if (word_len > 0 && word_len <= MAX_WORD_LEN && result == 0) {
+        word[word_len] = '\0';
+        if (ht_add(ht, word) != 0)
+            result = -1;
+    }
+
+    fclose(file);
+    return result;
+}
