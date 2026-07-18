@@ -53,3 +53,61 @@ void ht_destroy(HashTable *ht) {
     free(ht->buckets);
     free(ht);
 }
+
+/* Перестроение таблицы при превышении коэффициента загрузки */
+static int ht_rebuild(HashTable *ht) {
+    if (ht->capacity > (size_t)-1 / 2) return -1;
+    size_t new_capacity = ht->capacity * 2;
+    HashNode **new_buckets = (HashNode **)calloc(new_capacity, sizeof(HashNode *));
+    if (!new_buckets) return -1;
+    for (size_t i = 0; i < ht->capacity; i++) {
+        HashNode *current = ht->buckets[i];
+        while (current) {
+            HashNode *next = current->next;
+            size_t hash = hash_function(current->key) % new_capacity;
+            current->next = new_buckets[hash];
+            new_buckets[hash] = current;
+            current = next;
+        }
+    }
+    free(ht->buckets);
+    ht->buckets = new_buckets;
+    ht->capacity = new_capacity;
+    return 0;
+}
+
+/* Добавление ключа или увеличение счетчика */
+int ht_add(HashTable *ht, const char *key) {
+    if (!ht || !key) return -1;
+    if (ht->capacity == 0) return -1;
+
+    size_t hash = hash_function(key) % ht->capacity;
+    HashNode *current = ht->buckets[hash];
+    while (current) {
+        if (strcmp(current->key, key) == 0) {
+            current->count++;
+            return 0;
+        }
+        current = current->next;
+    }
+
+    if ((double)ht->size / ht->capacity > LOAD_FACTOR_THRESHOLD) {
+        if (ht_rebuild(ht) != 0) return -1;
+        hash = hash_function(key) % ht->capacity;
+    }
+
+    HashNode *new_node = (HashNode *)malloc(sizeof(HashNode));
+    if (!new_node) return -1;
+
+    new_node->key = strdup(key);
+    if (!new_node->key) {
+        free(new_node);
+        return -1;
+    }
+
+    new_node->count = 1;
+    new_node->next = ht->buckets[hash];
+    ht->buckets[hash] = new_node;
+    ht->size++;
+    return 0;
+}
