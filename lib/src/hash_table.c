@@ -111,3 +111,17 @@ int ht_add(HashTable *ht, const char *key) {
     ht->size++;
     return 0;
 }
+
+/* Поиск узла по ключу. Возвращает указатель на счетчик или NULL, если не найдено */
+size_t *ht_search(const HashTable *ht, const char *key) {
+    if (!ht || !key || ht->capacity == 0) return NULL;
+    size_t hash = hash_function(key) % ht->capacity;
+    HashNode *current = ht->buckets[hash];
+    while (current) {
+        if (strcmp(current->key, key) == 0) {
+            return &(current->count);
+        }
+        current = current->next;
+    }
+    return NULL;
+}
